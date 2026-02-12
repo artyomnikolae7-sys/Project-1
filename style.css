@@ -59,7 +59,9 @@
    RESET & BASE
    ============================================ */
 
-*, *::before, *::after {
+*,
+*::before,
+*::after {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
@@ -155,10 +157,23 @@ body {
 }
 
 @keyframes orbFloat {
-    0%, 100% { transform: translate(0, 0) scale(1); }
-    25% { transform: translate(40px, -30px) scale(1.05); }
-    50% { transform: translate(-20px, 20px) scale(0.95); }
-    75% { transform: translate(30px, 40px) scale(1.02); }
+
+    0%,
+    100% {
+        transform: translate(0, 0) scale(1);
+    }
+
+    25% {
+        transform: translate(40px, -30px) scale(1.05);
+    }
+
+    50% {
+        transform: translate(-20px, 20px) scale(0.95);
+    }
+
+    75% {
+        transform: translate(30px, 40px) scale(1.02);
+    }
 }
 
 /* ============================================
@@ -303,8 +318,15 @@ body {
 }
 
 @keyframes statusPulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.4; }
+
+    0%,
+    100% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0.4;
+    }
 }
 
 /* ============================================
@@ -351,8 +373,15 @@ body {
 }
 
 @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(8px); }
-    to { opacity: 1; transform: translateY(0); }
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 /* ============================================
@@ -494,7 +523,7 @@ textarea::placeholder {
     border-color: rgba(255, 255, 255, 0.1);
 }
 
-.model-option input:checked + .model-card {
+.model-option input:checked+.model-card {
     border-color: var(--accent-1);
     background: rgba(129, 140, 248, 0.08);
     box-shadow: 0 0 20px rgba(129, 140, 248, 0.1);
@@ -622,8 +651,15 @@ textarea::placeholder {
 }
 
 @keyframes floatIcon {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-8px); }
+
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-8px);
+    }
 }
 
 .preview-result {
@@ -699,8 +735,13 @@ textarea::placeholder {
 }
 
 @keyframes progressSpin {
-    from { transform: rotate(0deg); }
-    to { transform: rotate(360deg); }
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
 }
 
 .progress-circle {
@@ -708,9 +749,17 @@ textarea::placeholder {
 }
 
 @keyframes progressDash {
-    0% { stroke-dashoffset: 220; }
-    50% { stroke-dashoffset: 55; }
-    100% { stroke-dashoffset: 220; }
+    0% {
+        stroke-dashoffset: 220;
+    }
+
+    50% {
+        stroke-dashoffset: 55;
+    }
+
+    100% {
+        stroke-dashoffset: 220;
+    }
 }
 
 .progress-title {
@@ -786,7 +835,8 @@ textarea::placeholder {
    PROJECTS GRID
    ============================================ */
 
-.projects-grid, .screens-grid {
+.projects-grid,
+.screens-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
     gap: var(--space-md);
@@ -906,20 +956,23 @@ textarea::placeholder {
 
 .skeleton-card {
     height: 160px;
-    background: linear-gradient(
-        90deg,
-        var(--bg-tertiary) 25%,
-        rgba(255, 255, 255, 0.03) 50%,
-        var(--bg-tertiary) 75%
-    );
+    background: linear-gradient(90deg,
+            var(--bg-tertiary) 25%,
+            rgba(255, 255, 255, 0.03) 50%,
+            var(--bg-tertiary) 75%);
     background-size: 200% 100%;
     border-radius: var(--radius-lg);
     animation: shimmer 1.5s infinite;
 }
 
 @keyframes shimmer {
-    from { background-position: 200% 0; }
-    to { background-position: -200% 0; }
+    from {
+        background-position: 200% 0;
+    }
+
+    to {
+        background-position: -200% 0;
+    }
 }
 
 /* ============================================
@@ -965,6 +1018,52 @@ textarea::placeholder {
     color: var(--error);
 }
 
+.settings-divider {
+    height: 1px;
+    background: var(--border-color);
+    margin: var(--space-sm) 0;
+}
+
+.settings-section-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+}
+
+/* Higgsfield media preview */
+.hf-media-wrapper {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-md);
+    min-height: 400px;
+}
+
+.hf-media-wrapper img {
+    max-width: 100%;
+    max-height: 500px;
+    border-radius: var(--radius-md);
+    object-fit: contain;
+    box-shadow: var(--shadow-md);
+}
+
+.hf-media-wrapper video {
+    max-width: 100%;
+    max-height: 500px;
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+}
+
+.hf-result {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
 /* ============================================
    MODALS
    ============================================ */
@@ -989,8 +1088,15 @@ textarea::placeholder {
 }
 
 @keyframes modalSlideIn {
-    from { opacity: 0; transform: translateY(20px) scale(0.97); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
+    from {
+        opacity: 0;
+        transform: translateY(20px) scale(0.97);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
 }
 
 .modal-header {
@@ -1047,18 +1153,40 @@ textarea::placeholder {
     max-width: 380px;
 }
 
-.toast.success { border-left: 3px solid var(--success); }
-.toast.error { border-left: 3px solid var(--error); }
-.toast.info { border-left: 3px solid var(--accent-1); }
+.toast.success {
+    border-left: 3px solid var(--success);
+}
+
+.toast.error {
+    border-left: 3px solid var(--error);
+}
+
+.toast.info {
+    border-left: 3px solid var(--accent-1);
+}
 
 @keyframes toastIn {
-    from { opacity: 0; transform: translateX(20px); }
-    to { opacity: 1; transform: translateX(0); }
+    from {
+        opacity: 0;
+        transform: translateX(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
 }
 
 @keyframes toastOut {
-    from { opacity: 1; transform: translateX(0); }
-    to { opacity: 0; transform: translateX(20px); }
+    from {
+        opacity: 1;
+        transform: translateX(0);
+    }
+
+    to {
+        opacity: 0;
+        transform: translateX(20px);
+    }
 }
 
 /* ============================================
@@ -1097,7 +1225,8 @@ textarea::placeholder {
         font-size: 1.4rem;
     }
 
-    .projects-grid, .screens-grid {
+    .projects-grid,
+    .screens-grid {
         grid-template-columns: 1fr;
     }
 

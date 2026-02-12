@@ -116,15 +116,92 @@ class StitchAPI {
 }
 
 /* ============================================
+   HIGGSFIELD API
+   ============================================ */
+
+class HiggsFieldAPI {
+    constructor() {
+        this.baseUrl = 'https://cloud.higgsfield.ai/api/v1';
+        this.keyId = '';
+        this.keySecret = '';
+    }
+
+    setCredentials(keyId, keySecret) {
+        this.keyId = keyId;
+        this.keySecret = keySecret;
+    }
+
+    getAuthToken() {
+        return btoa(`${this.keyId}:${this.keySecret}`);
+    }
+
+    async generate(params) {
+        if (!this.keyId || !this.keySecret) {
+            throw new Error('Higgsfield API ключи не установлены');
+        }
+
+        const response = await fetch(`${this.baseUrl}/generations`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Basic ${this.getAuthToken()}`
+            },
+            body: JSON.stringify(params)
+        });
+
+        if (!response.ok) {
+            const errorText = await response.text();
+            throw new Error(`HTTP ${response.status}: ${errorText}`);
+        }
+
+        return await response.json();
+    }
+
+    async textToImage(prompt, model = 'flux') {
+        return this.generate({
+            task: 'text-to-image',
+            model: model,
+            prompt: prompt
+        });
+    }
+
+    async imageToVideo(imageUrl, prompt = '', model = 'higgsfield-dop') {
+        return this.generate({
+            task: 'image-to-video',
+            model: model,
+            prompt: prompt,
+            image_url: imageUrl
+        });
+    }
+
+    async checkStatus(generationId) {
+        const response = await fetch(`${this.baseUrl}/generations/${generationId}`, {
+            headers: {
+                'Authorization': `Basic ${this.getAuthToken()}`
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+
+        return await response.json();
+    }
+}
+
+/* ============================================
    APP CONTROLLER
    ============================================ */
 
 class App {
     constructor() {
         this.api = new StitchAPI();
+        this.hfApi = new HiggsFieldAPI();
         this.projects = [];
         this.currentProjectName = '';
         this.isGenerating = false;
+        this.isHfGenerating = false;
+        this._lastHfMediaUrl = '';
 
         this.init();
     }
@@ -143,6 +220,15 @@ class App {
             this.api.setApiKey(savedKey);
             document.getElementById('api-key-input').value = savedKey;
         }
+
+        // Higgsfield
+        const hfKeyId = localStorage.getItem('hf_key_id');
+        const hfKeySecret = localStorage.getItem('hf_key_secret');
+        if (hfKeyId && hfKeySecret) {
+            this.hfApi.setCredentials(hfKeyId, hfKeySecret);
+            document.getElementById('hf-key-id').value = hfKeyId;
+            document.getElementById('hf-key-secret').value = hfKeySecret;
+        }
     }
 
     saveSettings() {
@@ -150,11 +236,19 @@ class App {
         if (key) {
             this.api.setApiKey(key);
             localStorage.setItem('stitch_api_key', key);
-            this.showToast('Настройки сохранены', 'success');
-            this.checkConnection();
-        } else {
-            this.showToast('Введите API ключ', 'error');
         }
+
+        // Higgsfield
+        const hfId = document.getElementById('hf-key-id').value.trim();
+        const hfSecret = document.getElementById('hf-key-secret').value.trim();
+        if (hfId && hfSecret) {
+            this.hfApi.setCredentials(hfId, hfSecret);
+            localStorage.setItem('hf_key_id', hfId);
+            localStorage.setItem('hf_key_secret', hfSecret);
+        }
+
+        this.showToast('Все настройки сохранены', 'success');
+        this.checkConnection();
     }
 
     /* --- Connection --- */
@@ -741,6 +835,207 @@ class App {
                 this.generateDesign();
             }
         });
+
+        // ---- Higgsfield ----
+
+        // Mode switching
+        document.querySelectorAll('input[name="hf-mode"]').forEach(radio => {
+            radio.addEventListener('change', (e) => {
+                const imageGroup = document.getElementById('hf-image-input-group');
+                imageGroup.style.display = e.target.value === 'image-to-video' ? 'flex' : 'none';
+            });
+        });
+
+        // Generate media
+        document.getElementById('btn-hf-generate').addEventListener('click', () => this.generateMedia());
+
+        // Toggle HF key visibility
+        const btnToggleHf = document.getElementById('btn-toggle-hf-key');
+        if (btnToggleHf) {
+            btnToggleHf.addEventListener('click', () => {
+                const input = document.getElementById('hf-key-secret');
+                input.type = input.type === 'password' ? 'text' : 'password';
+            });
+        }
+
+        // Test Higgsfield
+        const btnTestHf = document.getElementById('btn-test-hf');
+        if (btnTestHf) {
+            btnTestHf.addEventListener('click', () => this.testHiggsfield());
+        }
+
+        // Download HF media
+        const btnHfDownload = document.getElementById('btn-hf-download');
+        if (btnHfDownload) {
+            btnHfDownload.addEventListener('click', () => {
+                if (this._lastHfMediaUrl) {
+                    window.open(this._lastHfMediaUrl, '_blank');
+                }
+            });
+        }
+    }
+
+    /* --- Higgsfield Methods --- */
+
+    async testHiggsfield() {
+        const infoEl = document.getElementById('connection-info');
+        infoEl.className = 'connection-info visible';
+        infoEl.textContent = 'Проверка Higgsfield API...';
+
+        if (!this.hfApi.keyId || !this.hfApi.keySecret) {
+            infoEl.className = 'connection-info visible error';
+            infoEl.textContent = '❌ Higgsfield API ключи не установлены.\nВведите Key ID и Key Secret в настройках.';
+            return;
+        }
+
+        try {
+            // Try a lightweight request to validate credentials
+            const response = await fetch(`${this.hfApi.baseUrl}/generations?limit=1`, {
+                headers: {
+                    'Authorization': `Basic ${this.hfApi.getAuthToken()}`
+                }
+            });
+
+            if (response.ok) {
+                infoEl.className = 'connection-info visible success';
+                infoEl.textContent = `✅ Higgsfield API подключён!\n\nKey ID: ${this.hfApi.keyId.substring(0, 8)}...\nСтатус: Активен`;
+                this.showToast('Higgsfield API работает!', 'success');
+            } else {
+                const errText = await response.text();
+                infoEl.className = 'connection-info visible error';
+                infoEl.textContent = `❌ Higgsfield: HTTP ${response.status}\n${errText}`;
+            }
+        } catch (err) {
+            infoEl.className = 'connection-info visible error';
+            infoEl.textContent = `❌ Ошибка Higgsfield:\n${err.message}`;
+        }
+    }
+
+    async generateMedia() {
+        if (this.isHfGenerating) return;
+
+        const mode = document.querySelector('input[name="hf-mode"]:checked')?.value || 'text-to-image';
+        const prompt = document.getElementById('hf-prompt').value.trim();
+        const model = document.getElementById('hf-model-select').value;
+        const imageUrl = document.getElementById('hf-image-url')?.value.trim();
+
+        if (!prompt && mode === 'text-to-image') {
+            this.showToast('Введите описание для генерации', 'error');
+            return;
+        }
+
+        if (mode === 'image-to-video' && !imageUrl) {
+            this.showToast('Укажите URL изображения для видео', 'error');
+            return;
+        }
+
+        if (!this.hfApi.keyId || !this.hfApi.keySecret) {
+            this.showToast('Установите Higgsfield API ключи в настройках', 'error');
+            return;
+        }
+
+        this.isHfGenerating = true;
+        const btn = document.getElementById('btn-hf-generate');
+        btn.disabled = true;
+        btn.innerHTML = `
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="spin">
+                <path d="M21 12a9 9 0 11-6.219-8.56"/>
+            </svg>
+            Генерация...`;
+
+        // Show progress
+        document.getElementById('hf-generation-progress').classList.remove('hidden');
+        document.getElementById('hf-preview-placeholder').classList.add('hidden');
+        const hfResult = document.getElementById('hf-result');
+        if (hfResult) hfResult.classList.add('hidden');
+
+        try {
+            let result;
+            if (mode === 'text-to-image') {
+                result = await this.hfApi.textToImage(prompt, model);
+            } else {
+                result = await this.hfApi.imageToVideo(imageUrl, prompt, model);
+            }
+
+            // Poll for completion if we get a generation ID
+            if (result.id && result.status !== 'completed') {
+                result = await this.pollHfGeneration(result.id);
+            }
+
+            this.handleHfResult(result, mode);
+            this.showToast('Медиа успешно сгенерировано! 🎉', 'success');
+        } catch (err) {
+            console.error('HF Generation error:', err);
+            this.showToast(`Ошибка: ${err.message}`, 'error');
+            document.getElementById('hf-generation-progress').classList.add('hidden');
+            document.getElementById('hf-preview-placeholder').classList.remove('hidden');
+        } finally {
+            this.isHfGenerating = false;
+            btn.disabled = false;
+            btn.innerHTML = `
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                </svg>
+                Сгенерировать`;
+        }
+    }
+
+    async pollHfGeneration(generationId, maxAttempts = 60) {
+        for (let i = 0; i < maxAttempts; i++) {
+            await this.sleep(3000);
+            try {
+                const status = await this.hfApi.checkStatus(generationId);
+                if (status.status === 'completed' || status.output) {
+                    return status;
+                }
+                if (status.status === 'failed') {
+                    throw new Error('Генерация не удалась');
+                }
+            } catch (err) {
+                if (i === maxAttempts - 1) throw err;
+            }
+        }
+        throw new Error('Превышено время ожидания');
+    }
+
+    handleHfResult(result, mode) {
+        document.getElementById('hf-generation-progress').classList.add('hidden');
+        const resultEl = document.getElementById('hf-result');
+        const wrapper = document.getElementById('hf-media-wrapper');
+
+        if (!resultEl || !wrapper) return;
+
+        resultEl.classList.remove('hidden');
+
+        // Extract media URL from result
+        let mediaUrl = '';
+        if (result.output) {
+            if (Array.isArray(result.output)) {
+                mediaUrl = result.output[0]?.url || result.output[0] || '';
+            } else if (typeof result.output === 'string') {
+                mediaUrl = result.output;
+            } else if (result.output.url) {
+                mediaUrl = result.output.url;
+            }
+        } else if (result.url) {
+            mediaUrl = result.url;
+        } else if (result.image_url) {
+            mediaUrl = result.image_url;
+        } else if (result.video_url) {
+            mediaUrl = result.video_url;
+        }
+
+        this._lastHfMediaUrl = mediaUrl;
+
+        if (mode === 'text-to-image' || mode === 'image') {
+            wrapper.innerHTML = mediaUrl
+                ? `<img src="${mediaUrl}" alt="Generated image" loading="lazy">`
+                : `<p style="color: var(--text-secondary); padding: 24px;">Результат:\n<pre>${JSON.stringify(result, null, 2)}</pre></p>`;
+        } else {
+            wrapper.innerHTML = mediaUrl
+                ? `<video src="${mediaUrl}" controls autoplay loop></video>`
+                : `<p style="color: var(--text-secondary); padding: 24px;">Результат:\n<pre>${JSON.stringify(result, null, 2)}</pre></p>`;
+        }
     }
 }
 
