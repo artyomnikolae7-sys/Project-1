@@ -1,0 +1,759 @@
+/* ============================================
+   STITCH CONTROL PANEL — Application Logic
+   ============================================ */
+
+class StitchAPI {
+    constructor() {
+        this.endpoint = 'https://stitch.googleapis.com/mcp';
+        this.apiKey = '';
+        this.requestId = 0;
+    }
+
+    setApiKey(key) {
+        this.apiKey = key;
+    }
+
+    async call(method, params = {}) {
+        if (!this.apiKey) {
+            throw new Error('API ключ не установлен');
+        }
+
+        this.requestId++;
+        const body = {
+            jsonrpc: '2.0',
+            id: this.requestId,
+            method: method,
+            params: params
+        };
+
+        const response = await fetch(this.endpoint, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Goog-Api-Key': this.apiKey
+            },
+            body: JSON.stringify(body)
+        });
+
+        if (!response.ok) {
+            const errorText = await response.text();
+            throw new Error(`HTTP ${response.status}: ${errorText}`);
+        }
+
+        const data = await response.json();
+        if (data.error) {
+            throw new Error(data.error.message || JSON.stringify(data.error));
+        }
+
+        return data.result;
+    }
+
+    async initialize() {
+        return this.call('initialize', {
+            protocolVersion: '2025-03-26',
+            capabilities: {},
+            clientInfo: {
+                name: 'StitchPanel',
+                version: '1.0.0'
+            }
+        });
+    }
+
+    async listTools() {
+        return this.call('tools/list');
+    }
+
+    async callTool(name, args = {}) {
+        return this.call('tools/call', {
+            name: name,
+            arguments: args
+        });
+    }
+
+    async listProjects() {
+        return this.callTool('list_projects');
+    }
+
+    async getProject(projectName) {
+        return this.callTool('get_project', { name: projectName });
+    }
+
+    async createProject(displayName) {
+        return this.callTool('create_project', { display_name: displayName });
+    }
+
+    async listScreens(projectName) {
+        return this.callTool('list_screens', { parent: projectName });
+    }
+
+    async getScreen(screenName) {
+        return this.callTool('get_screen', { name: screenName });
+    }
+
+    async generateScreenFromText(projectName, prompt, model = 'GEMINI_3_FLASH') {
+        return this.callTool('generate_screen_from_text', {
+            project: projectName,
+            prompt: prompt,
+            model: model
+        });
+    }
+
+    async editScreens(projectName, screenNames, prompt) {
+        return this.callTool('edit_screens', {
+            project: projectName,
+            screens: screenNames,
+            prompt: prompt
+        });
+    }
+
+    async generateVariants(projectName, screenNames, prompt) {
+        return this.callTool('generate_variants', {
+            project: projectName,
+            screens: screenNames,
+            prompt: prompt
+        });
+    }
+}
+
+/* ============================================
+   APP CONTROLLER
+   ============================================ */
+
+class App {
+    constructor() {
+        this.api = new StitchAPI();
+        this.projects = [];
+        this.currentProjectName = '';
+        this.isGenerating = false;
+
+        this.init();
+    }
+
+    init() {
+        this.loadSettings();
+        this.bindEvents();
+        this.checkConnection();
+    }
+
+    /* --- Settings --- */
+
+    loadSettings() {
+        const savedKey = localStorage.getItem('stitch_api_key');
+        if (savedKey) {
+            this.api.setApiKey(savedKey);
+            document.getElementById('api-key-input').value = savedKey;
+        }
+    }
+
+    saveSettings() {
+        const key = document.getElementById('api-key-input').value.trim();
+        if (key) {
+            this.api.setApiKey(key);
+            localStorage.setItem('stitch_api_key', key);
+            this.showToast('Настройки сохранены', 'success');
+            this.checkConnection();
+        } else {
+            this.showToast('Введите API ключ', 'error');
+        }
+    }
+
+    /* --- Connection --- */
+
+    async checkConnection() {
+        const dot = document.getElementById('status-dot');
+        const text = document.getElementById('status-text');
+
+        if (!this.api.apiKey) {
+            dot.className = 'status-dot error';
+            text.textContent = 'Нет ключа';
+            return false;
+        }
+
+        dot.className = 'status-dot';
+        text.textContent = 'Подключение...';
+
+        try {
+            const result = await this.api.initialize();
+            dot.className = 'status-dot connected';
+            text.textContent = 'Подключено';
+            this.loadProjects();
+            return true;
+        } catch (err) {
+            dot.className = 'status-dot error';
+            text.textContent = 'Ошибка';
+            console.error('Connection error:', err);
+            return false;
+        }
+    }
+
+    async testConnection() {
+        const infoEl = document.getElementById('connection-info');
+        infoEl.className = 'connection-info visible';
+        infoEl.textContent = 'Проверка подключения...';
+
+        try {
+            const result = await this.api.initialize();
+            infoEl.className = 'connection-info visible success';
+            infoEl.textContent = `✅ Подключение успешно!\n\nСервер: ${result.serverInfo?.name || 'N/A'}\nВерсия: ${result.serverInfo?.version || 'N/A'}\nПротокол: ${result.protocolVersion || 'N/A'}`;
+
+            // Also get tools list
+            try {
+                const tools = await this.api.listTools();
+                const toolNames = tools.tools.map(t => `  • ${t.name}`).join('\n');
+                infoEl.textContent += `\n\nДоступные инструменты:\n${toolNames}`;
+            } catch (e) { /* ignore */ }
+
+            this.showToast('Подключение к Stitch API работает!', 'success');
+        } catch (err) {
+            infoEl.className = 'connection-info visible error';
+            infoEl.textContent = `❌ Ошибка подключения:\n${err.message}`;
+            this.showToast('Ошибка подключения', 'error');
+        }
+    }
+
+    /* --- Projects --- */
+
+    async loadProjects() {
+        try {
+            const result = await this.api.listProjects();
+            this.parseProjectsResponse(result);
+        } catch (err) {
+            console.error('Failed to load projects:', err);
+            this.showToast('Не удалось загрузить проекты', 'error');
+        }
+    }
+
+    parseProjectsResponse(result) {
+        // MCP tool returns content array
+        if (result && result.content) {
+            const textContent = result.content.find(c => c.type === 'text');
+            if (textContent) {
+                try {
+                    const parsed = JSON.parse(textContent.text);
+                    if (parsed.projects) {
+                        this.projects = parsed.projects;
+                    } else if (Array.isArray(parsed)) {
+                        this.projects = parsed;
+                    } else {
+                        this.projects = [parsed];
+                    }
+                } catch (e) {
+                    // Maybe it's not JSON, just display raw
+                    this.projects = [];
+                    console.log('Projects response:', textContent.text);
+                }
+            }
+        }
+
+        this.renderProjectsList();
+        this.populateProjectSelects();
+    }
+
+    renderProjectsList() {
+        const grid = document.getElementById('projects-grid');
+
+        if (this.projects.length === 0) {
+            grid.innerHTML = `
+                <div class="empty-state">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" opacity="0.3">
+                        <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/>
+                    </svg>
+                    <p>Проекты не найдены</p>
+                    <button class="btn btn-primary btn-sm" onclick="app.showCreateProject()">Создать проект</button>
+                </div>`;
+            return;
+        }
+
+        grid.innerHTML = this.projects.map(project => {
+            const name = project.displayName || project.display_name || project.name || 'Без названия';
+            const id = project.name || project.projectId || '';
+            const shortId = id.split('/').pop() || id;
+            return `
+                <div class="project-card glass-card" data-project="${id}" onclick="app.selectProject('${id}')">
+                    <h3>${this.escapeHtml(name)}</h3>
+                    <div class="project-id">${shortId}</div>
+                    <div class="project-meta">
+                        <span>Проект Stitch</span>
+                        <span class="project-screens-count">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="2" y="3" width="20" height="14" rx="2"/>
+                                <path d="M8 21h8M12 17v4"/>
+                            </svg>
+                            Экраны →
+                        </span>
+                    </div>
+                </div>`;
+        }).join('');
+    }
+
+    populateProjectSelects() {
+        const selects = [
+            document.getElementById('project-select'),
+            document.getElementById('screens-project-select')
+        ];
+
+        selects.forEach(select => {
+            if (!select) return;
+            const currentVal = select.value;
+            select.innerHTML = '<option value="">Выберите проект...</option>';
+            this.projects.forEach(project => {
+                const name = project.displayName || project.display_name || project.name || 'Без названия';
+                const id = project.name || '';
+                const opt = document.createElement('option');
+                opt.value = id;
+                opt.textContent = name;
+                select.appendChild(opt);
+            });
+            if (currentVal) select.value = currentVal;
+        });
+    }
+
+    selectProject(projectName) {
+        // Switch to screens tab and load screens
+        this.currentProjectName = projectName;
+        document.getElementById('screens-project-select').value = projectName;
+        this.switchTab('screens');
+        this.loadScreens(projectName);
+    }
+
+    async createProject(displayName) {
+        try {
+            this.showToast('Создание проекта...', 'info');
+            const result = await this.api.createProject(displayName);
+            this.showToast(`Проект "${displayName}" создан!`, 'success');
+            await this.loadProjects();
+            this.hideModal('modal-create-project');
+        } catch (err) {
+            this.showToast(`Ошибка: ${err.message}`, 'error');
+        }
+    }
+
+    /* --- Screens --- */
+
+    async loadScreens(projectName) {
+        if (!projectName) return;
+
+        const grid = document.getElementById('screens-grid');
+        grid.innerHTML = `
+            <div class="loading-skeleton">
+                <div class="skeleton-card"></div>
+                <div class="skeleton-card"></div>
+            </div>`;
+
+        try {
+            const result = await this.api.listScreens(projectName);
+            this.renderScreensList(result);
+        } catch (err) {
+            grid.innerHTML = `<div class="empty-state"><p>Ошибка загрузки: ${this.escapeHtml(err.message)}</p></div>`;
+        }
+    }
+
+    renderScreensList(result) {
+        const grid = document.getElementById('screens-grid');
+        let screens = [];
+
+        if (result && result.content) {
+            const textContent = result.content.find(c => c.type === 'text');
+            if (textContent) {
+                try {
+                    const parsed = JSON.parse(textContent.text);
+                    screens = parsed.screens || parsed || [];
+                    if (!Array.isArray(screens)) screens = [screens];
+                } catch (e) {
+                    grid.innerHTML = `<div class="empty-state"><p>${this.escapeHtml(textContent.text)}</p></div>`;
+                    return;
+                }
+            }
+        }
+
+        if (screens.length === 0) {
+            grid.innerHTML = `
+                <div class="empty-state">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" opacity="0.3">
+                        <rect x="2" y="3" width="20" height="14" rx="2"/>
+                        <path d="M8 21h8M12 17v4"/>
+                    </svg>
+                    <p>Экраны не найдены. Сгенерируйте первый!</p>
+                </div>`;
+            return;
+        }
+
+        grid.innerHTML = screens.map(screen => {
+            const name = screen.displayName || screen.display_name || screen.name || 'Экран';
+            const id = screen.name || screen.screenId || '';
+            const shortId = id.split('/').pop() || id;
+            const imageUrl = screen.thumbnailUri || screen.thumbnail_uri || '';
+
+            return `
+                <div class="screen-card glass-card" data-screen="${id}">
+                    <div class="screen-preview">
+                        ${imageUrl
+                    ? `<img src="${imageUrl}" alt="${this.escapeHtml(name)}" loading="lazy">`
+                    : `<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" opacity="0.2">
+                                <rect x="2" y="3" width="20" height="14" rx="2"/>
+                                <path d="M8 21h8M12 17v4"/>
+                              </svg>`
+                }
+                    </div>
+                    <div class="screen-info">
+                        <div class="screen-name">${this.escapeHtml(name)}</div>
+                        <div class="screen-id">${shortId}</div>
+                    </div>
+                </div>`;
+        }).join('');
+    }
+
+    /* --- Generation --- */
+
+    async generateDesign() {
+        if (this.isGenerating) return;
+
+        const projectSelect = document.getElementById('project-select');
+        const promptInput = document.getElementById('prompt-input');
+        const modelInput = document.querySelector('input[name="model"]:checked');
+
+        const projectName = projectSelect.value;
+        const prompt = promptInput.value.trim();
+        const model = modelInput?.value || 'GEMINI_3_FLASH';
+
+        if (!projectName) {
+            this.showToast('Выберите проект', 'error');
+            return;
+        }
+
+        if (!prompt) {
+            this.showToast('Введите описание дизайна', 'error');
+            return;
+        }
+
+        this.isGenerating = true;
+        this.showGenerationProgress(true);
+
+        const btn = document.getElementById('btn-generate');
+        btn.disabled = true;
+        btn.innerHTML = `
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="spin">
+                <path d="M21 12a9 9 0 11-6.219-8.56"/>
+            </svg>
+            Генерация...`;
+
+        try {
+            // Step progression
+            this.setProgressStep(1);
+            await this.sleep(500);
+            this.setProgressStep(2);
+
+            const result = await this.api.generateScreenFromText(projectName, prompt, model);
+
+            this.setProgressStep(3);
+            await this.sleep(500);
+            this.setProgressStep(4);
+            await this.sleep(500);
+
+            this.handleGenerationResult(result);
+            this.showToast('Дизайн успешно сгенерирован! 🎉', 'success');
+        } catch (err) {
+            console.error('Generation error:', err);
+            this.showToast(`Ошибка генерации: ${err.message}`, 'error');
+            this.showGenerationProgress(false);
+        } finally {
+            this.isGenerating = false;
+            btn.disabled = false;
+            btn.innerHTML = `
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                </svg>
+                Сгенерировать дизайн`;
+        }
+    }
+
+    handleGenerationResult(result) {
+        this.showGenerationProgress(false);
+
+        if (result && result.content) {
+            let htmlContent = '';
+            let textMessage = '';
+
+            for (const item of result.content) {
+                if (item.type === 'text') {
+                    try {
+                        const parsed = JSON.parse(item.text);
+                        // Check for output components with HTML
+                        if (parsed.outputComponents) {
+                            for (const comp of parsed.outputComponents) {
+                                if (comp.html) htmlContent = comp.html;
+                                if (comp.htmlUrl || comp.html_url) {
+                                    htmlContent = `<iframe src="${comp.htmlUrl || comp.html_url}" style="width:100%;height:100%;border:none;"></iframe>`;
+                                }
+                            }
+                        }
+                        if (parsed.sessionId) {
+                            textMessage += `Session: ${parsed.sessionId}\n`;
+                        }
+                        if (parsed.projectId) {
+                            textMessage += `Project: ${parsed.projectId}\n`;
+                        }
+                    } catch (e) {
+                        textMessage += item.text;
+                    }
+                }
+            }
+
+            if (htmlContent) {
+                this.showPreview(htmlContent);
+            } else if (textMessage) {
+                this.showPreviewText(textMessage);
+            }
+        }
+
+        // Refresh screens
+        const projectName = document.getElementById('project-select').value;
+        if (projectName) {
+            setTimeout(() => this.loadScreens(projectName), 2000);
+        }
+    }
+
+    showPreview(htmlContent) {
+        document.getElementById('preview-placeholder').classList.add('hidden');
+        document.getElementById('preview-result').classList.remove('hidden');
+
+        const iframe = document.getElementById('preview-iframe');
+        iframe.srcdoc = htmlContent;
+
+        // Store for copy
+        this._lastHtml = htmlContent;
+    }
+
+    showPreviewText(text) {
+        document.getElementById('preview-placeholder').classList.add('hidden');
+        document.getElementById('preview-result').classList.remove('hidden');
+
+        const iframe = document.getElementById('preview-iframe');
+        iframe.srcdoc = `
+            <html>
+            <body style="font-family: Inter, sans-serif; padding: 24px; background: #111; color: #f0f0f5; line-height: 1.6;">
+                <pre style="white-space: pre-wrap; word-wrap: break-word;">${text.replace(/</g, '&lt;')}</pre>
+            </body>
+            </html>`;
+
+        this._lastHtml = text;
+    }
+
+    /* --- UI Helpers --- */
+
+    showGenerationProgress(show) {
+        const progress = document.getElementById('generation-progress');
+        const placeholder = document.getElementById('preview-placeholder');
+        const result = document.getElementById('preview-result');
+
+        if (show) {
+            progress.classList.remove('hidden');
+            placeholder.classList.add('hidden');
+            result.classList.add('hidden');
+            // Reset steps
+            for (let i = 1; i <= 4; i++) {
+                const step = document.getElementById(`step-${i}`);
+                step.className = 'progress-step';
+            }
+        } else {
+            progress.classList.add('hidden');
+        }
+    }
+
+    setProgressStep(stepNum) {
+        for (let i = 1; i <= 4; i++) {
+            const step = document.getElementById(`step-${i}`);
+            if (i < stepNum) {
+                step.className = 'progress-step done';
+            } else if (i === stepNum) {
+                step.className = 'progress-step active';
+            } else {
+                step.className = 'progress-step';
+            }
+        }
+    }
+
+    switchTab(tabName) {
+        // Update nav
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.tab === tabName);
+        });
+
+        // Update content
+        document.querySelectorAll('.tab-content').forEach(tab => {
+            tab.classList.toggle('active', tab.id === `tab-${tabName}`);
+        });
+    }
+
+    showModal(modalId) {
+        document.getElementById(modalId).classList.remove('hidden');
+    }
+
+    hideModal(modalId) {
+        document.getElementById(modalId).classList.add('hidden');
+    }
+
+    showCreateProject() {
+        document.getElementById('new-project-name').value = '';
+        this.showModal('modal-create-project');
+    }
+
+    showToast(message, type = 'info') {
+        const toasts = document.getElementById('toasts');
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+
+        const icons = {
+            success: '✅',
+            error: '❌',
+            info: 'ℹ️'
+        };
+
+        toast.innerHTML = `<span>${icons[type] || 'ℹ️'}</span> ${this.escapeHtml(message)}`;
+        toasts.appendChild(toast);
+
+        setTimeout(() => {
+            toast.style.animation = 'toastOut 0.3s ease forwards';
+            setTimeout(() => toast.remove(), 300);
+        }, 4000);
+    }
+
+    escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+    }
+
+    sleep(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    /* --- Event Binding --- */
+
+    bindEvents() {
+        // Navigation
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                this.switchTab(btn.dataset.tab);
+            });
+        });
+
+        // Generate
+        document.getElementById('btn-generate').addEventListener('click', () => this.generateDesign());
+
+        // Character counter
+        document.getElementById('prompt-input').addEventListener('input', (e) => {
+            document.getElementById('char-count').textContent = `${e.target.value.length} символов`;
+        });
+
+        // Settings
+        document.getElementById('btn-save-settings').addEventListener('click', () => this.saveSettings());
+        document.getElementById('btn-test-connection').addEventListener('click', () => this.testConnection());
+
+        // Toggle API key visibility
+        document.getElementById('btn-toggle-key').addEventListener('click', () => {
+            const input = document.getElementById('api-key-input');
+            input.type = input.type === 'password' ? 'text' : 'password';
+        });
+
+        // Projects
+        document.getElementById('btn-create-project').addEventListener('click', () => this.showCreateProject());
+        document.getElementById('btn-new-project').addEventListener('click', () => this.showCreateProject());
+        document.getElementById('btn-refresh-projects').addEventListener('click', () => this.loadProjects());
+
+        document.getElementById('btn-confirm-create-project').addEventListener('click', () => {
+            const name = document.getElementById('new-project-name').value.trim();
+            if (name) this.createProject(name);
+        });
+
+        // Screens
+        document.getElementById('screens-project-select').addEventListener('change', (e) => {
+            if (e.target.value) this.loadScreens(e.target.value);
+        });
+        document.getElementById('btn-refresh-screens').addEventListener('click', () => {
+            const val = document.getElementById('screens-project-select').value;
+            if (val) this.loadScreens(val);
+        });
+
+        // Copy HTML
+        document.getElementById('btn-copy-html').addEventListener('click', () => {
+            if (this._lastHtml) {
+                navigator.clipboard.writeText(this._lastHtml)
+                    .then(() => this.showToast('HTML скопирован!', 'success'))
+                    .catch(() => this.showToast('Не удалось скопировать', 'error'));
+            }
+        });
+
+        // Open in Stitch
+        document.getElementById('btn-open-stitch').addEventListener('click', () => {
+            window.open('https://stitch.withgoogle.com/', '_blank');
+        });
+
+        // Enhance prompt
+        document.getElementById('btn-enhance').addEventListener('click', async () => {
+            const prompt = document.getElementById('prompt-input').value.trim();
+            if (!prompt) {
+                this.showToast('Сначала введите промпт', 'error');
+                return;
+            }
+            this.showToast('Улучшение промпта...', 'info');
+            try {
+                const result = await this.api.callTool('enhance_prompt', { prompt });
+                if (result?.content) {
+                    const text = result.content.find(c => c.type === 'text');
+                    if (text) {
+                        document.getElementById('prompt-input').value = text.text;
+                        document.getElementById('char-count').textContent = `${text.text.length} символов`;
+                        this.showToast('Промпт улучшен!', 'success');
+                    }
+                }
+            } catch (err) {
+                this.showToast('Функция улучшения недоступна', 'error');
+            }
+        });
+
+        // Modal close buttons
+        document.querySelectorAll('.modal-close, .modal-footer .btn-ghost').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const modalId = btn.dataset.modal;
+                if (modalId) this.hideModal(modalId);
+            });
+        });
+
+        // Close modals on overlay click
+        document.querySelectorAll('.modal-overlay').forEach(overlay => {
+            overlay.addEventListener('click', (e) => {
+                if (e.target === overlay) overlay.classList.add('hidden');
+            });
+        });
+
+        // Enter key in project name
+        document.getElementById('new-project-name').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                const name = e.target.value.trim();
+                if (name) this.createProject(name);
+            }
+        });
+
+        // Ctrl+Enter to generate
+        document.getElementById('prompt-input').addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                this.generateDesign();
+            }
+        });
+    }
+}
+
+// Add spin animation for loading button
+const spinStyle = document.createElement('style');
+spinStyle.textContent = `
+    .spin { animation: spin 1s linear infinite; }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+`;
+document.head.appendChild(spinStyle);
+
+// Initialize app when DOM is ready
+let app;
+document.addEventListener('DOMContentLoaded', () => {
+    app = new App();
+});

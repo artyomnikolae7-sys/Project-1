@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stitch Control Panel — AI Design Generator</title>
+    <meta name="description" content="Управляйте генерацией UI дизайнов через Google Stitch AI. Создавайте экраны, редактируйте и экспортируйте.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧵</text></svg>">
+</head>
+<body>
+    <!-- Animated background -->
+    <div class="bg-animation">
+        <div class="bg-orb bg-orb-1"></div>
+        <div class="bg-orb bg-orb-2"></div>
+        <div class="bg-orb bg-orb-3"></div>
+    </div>
+
+    <!-- Header -->
+    <header class="header" id="header">
+        <div class="header-inner">
+            <div class="logo">
+                <div class="logo-icon">
+                    <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+                        <path d="M14 2L26 8V20L14 26L2 20V8L14 2Z" stroke="url(#logoGrad)" stroke-width="2" fill="none"/>
+                        <path d="M14 8L20 11V17L14 20L8 17V11L14 8Z" fill="url(#logoGrad)"/>
+                        <defs>
+                            <linearGradient id="logoGrad" x1="2" y1="2" x2="26" y2="26">
+                                <stop stop-color="#818cf8"/>
+                                <stop offset="1" stop-color="#c084fc"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+                <span class="logo-text">Stitch<span class="logo-accent">Panel</span></span>
+            </div>
+            <nav class="nav">
+                <button class="nav-btn active" data-tab="generate" id="nav-generate">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+                    Генерация
+                </button>
+                <button class="nav-btn" data-tab="projects" id="nav-projects">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>
+                    Проекты
+                </button>
+                <button class="nav-btn" data-tab="screens" id="nav-screens">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+                    Экраны
+                </button>
+                <button class="nav-btn" data-tab="settings" id="nav-settings">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+                    Настройки
+                </button>
+            </nav>
+            <div class="header-status">
+                <div class="status-dot" id="status-dot"></div>
+                <span class="status-text" id="status-text">Подключение...</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main">
+        <!-- Generate Tab -->
+        <section class="tab-content active" id="tab-generate">
+            <div class="section-header">
+                <h1>Генерация UI дизайна</h1>
+                <p>Опишите интерфейс, и Stitch AI создаст его для вас</p>
+            </div>
+
+            <div class="generate-layout">
+                <div class="generate-form-card glass-card">
+                    <div class="form-group">
+                        <label for="project-select">Проект</label>
+                        <div class="select-wrapper">
+                            <select id="project-select">
+                                <option value="">Загрузка проектов...</option>
+                            </select>
+                            <button class="btn btn-sm btn-ghost" id="btn-new-project" title="Создать новый проект">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="prompt-input">Промпт</label>
+                        <textarea id="prompt-input" placeholder="Например: Создай современную landing page для фитнес-приложения с тёмной темой, анимированным hero-секцией, каталогом услуг и формой записи..." rows="6"></textarea>
+                        <div class="prompt-actions">
+                            <span class="char-count" id="char-count">0 символов</span>
+                            <button class="btn btn-sm btn-ghost" id="btn-enhance" title="Улучшить промпт с помощью AI">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                                Улучшить
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Модель</label>
+                        <div class="model-selector">
+                            <label class="model-option">
+                                <input type="radio" name="model" value="GEMINI_3_FLASH" checked>
+                                <div class="model-card">
+                                    <div class="model-icon">⚡</div>
+                                    <div class="model-info">
+                                        <span class="model-name">Gemini 3 Flash</span>
+                                        <span class="model-desc">Быстрая генерация</span>
+                                    </div>
+                                </div>
+                            </label>
+                            <label class="model-option">
+                                <input type="radio" name="model" value="GEMINI_3_PRO">
+                                <div class="model-card">
+                                    <div class="model-icon">🎯</div>
+                                    <div class="model-info">
+                                        <span class="model-name">Gemini 3 Pro</span>
+                                        <span class="model-desc">Высокое качество</span>
+                                    </div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-primary btn-generate" id="btn-generate">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                        Сгенерировать дизайн
+                    </button>
+                </div>
+
+                <div class="generate-preview glass-card">
+                    <div class="preview-placeholder" id="preview-placeholder">
+                        <div class="preview-icon">
+                            <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+                                <rect x="2" y="3" width="20" height="14" rx="2"/>
+                                <path d="M8 21h8M12 17v4"/>
+                                <path d="M7 9l3 3-3 3M12 15h5" opacity="0.5"/>
+                            </svg>
+                        </div>
+                        <h3>Предпросмотр генерации</h3>
+                        <p>Результат появится здесь после генерации</p>
+                    </div>
+                    <div class="preview-result hidden" id="preview-result">
+                        <div class="preview-toolbar">
+                            <span class="preview-title" id="preview-title">Результат</span>
+                            <div class="preview-actions">
+                                <button class="btn btn-sm btn-ghost" id="btn-copy-html" title="Копировать HTML">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                                    HTML
+                                </button>
+                                <button class="btn btn-sm btn-ghost" id="btn-open-stitch" title="Открыть в Stitch">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3"/></svg>
+                                    Stitch
+                                </button>
+                            </div>
+                        </div>
+                        <div class="preview-frame-wrapper">
+                            <iframe id="preview-iframe" sandbox="allow-scripts allow-same-origin"></iframe>
+                        </div>
+                    </div>
+                    <!-- Generation progress -->
+                    <div class="generation-progress hidden" id="generation-progress">
+                        <div class="progress-animation">
+                            <div class="progress-ring">
+                                <svg width="80" height="80" viewBox="0 0 80 80">
+                                    <circle cx="40" cy="40" r="35" fill="none" stroke="rgba(129,140,248,0.1)" stroke-width="4"/>
+                                    <circle cx="40" cy="40" r="35" fill="none" stroke="url(#progressGrad)" stroke-width="4" stroke-linecap="round" stroke-dasharray="220" stroke-dashoffset="220" class="progress-circle"/>
+                                    <defs>
+                                        <linearGradient id="progressGrad" x1="0" y1="0" x2="80" y2="80">
+                                            <stop stop-color="#818cf8"/>
+                                            <stop offset="1" stop-color="#c084fc"/>
+                                        </linearGradient>
+                                    </defs>
+                                </svg>
+                            </div>
+                        </div>
+                        <h3 class="progress-title">Генерация дизайна...</h3>
+                        <p class="progress-subtitle">Это может занять 2-5 минут</p>
+                        <div class="progress-steps">
+                            <div class="progress-step active" id="step-1">
+                                <div class="step-dot"></div>
+                                <span>Отправка запроса</span>
+                            </div>
+                            <div class="progress-step" id="step-2">
+                                <div class="step-dot"></div>
+                                <span>AI обрабатывает промпт</span>
+                            </div>
+                            <div class="progress-step" id="step-3">
+                                <div class="step-dot"></div>
+                                <span>Генерация UI компонентов</span>
+                            </div>
+                            <div class="progress-step" id="step-4">
+                                <div class="step-dot"></div>
+                                <span>Финализация</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Projects Tab -->
+        <section class="tab-content" id="tab-projects">
+            <div class="section-header">
+                <h1>Мои проекты</h1>
+                <p>Управление проектами Stitch</p>
+            </div>
+            <div class="toolbar">
+                <button class="btn btn-primary btn-sm" id="btn-create-project">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+                    Новый проект
+                </button>
+                <button class="btn btn-ghost btn-sm" id="btn-refresh-projects">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+                    Обновить
+                </button>
+            </div>
+            <div class="projects-grid" id="projects-grid">
+                <div class="loading-skeleton">
+                    <div class="skeleton-card"></div>
+                    <div class="skeleton-card"></div>
+                    <div class="skeleton-card"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Screens Tab -->
+        <section class="tab-content" id="tab-screens">
+            <div class="section-header">
+                <h1>Экраны проекта</h1>
+                <p>Просмотр и управление экранами</p>
+            </div>
+            <div class="toolbar">
+                <div class="select-wrapper">
+                    <select id="screens-project-select">
+                        <option value="">Выберите проект...</option>
+                    </select>
+                </div>
+                <button class="btn btn-ghost btn-sm" id="btn-refresh-screens">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+                    Обновить
+                </button>
+            </div>
+            <div class="screens-grid" id="screens-grid">
+                <div class="empty-state">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" opacity="0.3">
+                        <rect x="2" y="3" width="20" height="14" rx="2"/>
+                        <path d="M8 21h8M12 17v4"/>
+                    </svg>
+                    <p>Выберите проект для просмотра экранов</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Settings Tab -->
+        <section class="tab-content" id="tab-settings">
+            <div class="section-header">
+                <h1>Настройки</h1>
+                <p>Конфигурация подключения к Stitch API</p>
+            </div>
+            <div class="settings-card glass-card">
+                <div class="form-group">
+                    <label for="api-key-input">API Ключ</label>
+                    <div class="input-with-action">
+                        <input type="password" id="api-key-input" placeholder="Введите API ключ Stitch...">
+                        <button class="btn btn-sm btn-ghost" id="btn-toggle-key" title="Показать/скрыть ключ">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="api-endpoint">Endpoint MCP</label>
+                    <input type="text" id="api-endpoint" value="https://stitch.googleapis.com/mcp" readonly>
+                </div>
+                <div class="settings-actions">
+                    <button class="btn btn-primary" id="btn-save-settings">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                        Сохранить
+                    </button>
+                    <button class="btn btn-ghost" id="btn-test-connection">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                        Проверить подключение
+                    </button>
+                </div>
+                <div class="connection-info" id="connection-info"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Create Project Modal -->
+    <div class="modal-overlay hidden" id="modal-create-project">
+        <div class="modal glass-card">
+            <div class="modal-header">
+                <h2>Новый проект</h2>
+                <button class="btn btn-sm btn-ghost modal-close" data-modal="modal-create-project">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="new-project-name">Название проекта</label>
+                    <input type="text" id="new-project-name" placeholder="Мой дизайн-проект">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-ghost" data-modal="modal-create-project">Отмена</button>
+                <button class="btn btn-primary" id="btn-confirm-create-project">Создать</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div class="toasts" id="toasts"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
