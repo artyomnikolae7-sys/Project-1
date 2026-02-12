@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ru"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Главный экран приложения</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,typography"></script>
+<script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              primary: "#1F1F1F", // Dark almost black for primary actions
+              "background-light": "#F3F4F6", // Light gray background
+              "background-dark": "#18181b", // Dark zinc for dark mode
+              "card-light": "#FFFFFF",
+              "card-dark": "#27272a",
+              "accent-pink": "#FEE2E2",
+              "accent-pink-dark": "#7f1d1d",
+              "accent-blue": "#E0F2FE",
+              "accent-blue-dark": "#0c4a6e",
+              "accent-green": "#DCFCE7",
+              "accent-green-dark": "#14532d",
+              "accent-gray": "#F3F4F6",
+              "accent-gray-dark": "#3f3f46",
+            },
+            fontFamily: {
+              display: ["Inter", "sans-serif"],
+              sans: ["Inter", "sans-serif"],
+            },
+            borderRadius: {
+              DEFAULT: "0.5rem",
+              "xl": "1rem",
+              "2xl": "1.5rem",
+              "3xl": "2rem",
+            },
+            boxShadow: {
+                'soft': '0 4px 20px -2px rgba(0, 0, 0, 0.05)',
+            }
+          },
+        },
+      };
+    </script>
+<style>.no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background-light dark:bg-background-dark font-sans text-gray-800 dark:text-gray-200 transition-colors duration-300 min-h-screen pb-24">
+<header class="sticky top-0 z-50 bg-background-light/90 dark:bg-background-dark/90 backdrop-blur-md px-5 pt-12 pb-4 border-b border-transparent dark:border-gray-800 transition-colors duration-300">
+<div class="flex justify-between items-center mb-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-gray-200 dark:bg-gray-700 overflow-hidden border-2 border-white dark:border-gray-600 shadow-sm">
+<img alt="Profile" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBKG-WWu0oxI-VLoQcFVP-WE80zmKJyim1BLUd41Q8laM8xXoZMGLT9FXItxZyzAiYeZepeq5J6y1g9Vzt9rVDrZG5F9nFxWnrlJPMX8kVnF5_u9CwlQUwDjo5lAVJ5sINgpxPHnStvaoHx-o6kdvU0rKhpRTBdn-zliU90Xc1OqbKIzaNdN4xUO4UDMYeaj7tmP8Oafn3KF2FDMAjqahyl1tgbrHxV6gl5FSigEdZfI21MskH5Uy0svXQBL8_pnZSMX1qZKvNbou0"/>
+</div>
+<div>
+<h1 class="text-sm font-medium text-gray-500 dark:text-gray-400">Добро пожаловать,</h1>
+<p class="text-lg font-bold text-gray-900 dark:text-white leading-tight">Анастасия</p>
+</div>
+</div>
+<button class="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-800 transition text-gray-600 dark:text-gray-300 relative">
+<span class="material-icons-round">notifications_none</span>
+<span class="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border border-white dark:border-background-dark"></span>
+</button>
+</div>
+<div class="relative group">
+<span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400 group-focus-within:text-primary dark:group-focus-within:text-blue-400 transition-colors">
+<span class="material-icons-round text-[20px]">search</span>
+</span>
+<input class="block w-full pl-10 pr-3 py-3 rounded-xl border-none bg-white dark:bg-card-dark text-gray-900 dark:text-white shadow-sm placeholder-gray-400 focus:ring-2 focus:ring-gray-200 dark:focus:ring-gray-700 transition-all text-sm" placeholder="Поиск..." type="text"/>
+</div>
+</header>
+<main class="px-5 pt-6 space-y-8">
+<section class="flex gap-3 overflow-x-auto no-scrollbar pb-2">
+<button class="flex-shrink-0 px-5 py-2 rounded-full bg-primary text-white text-sm font-medium shadow-md whitespace-nowrap">
+                Все заметки
+            </button>
+<button class="flex-shrink-0 px-5 py-2 rounded-full bg-white dark:bg-card-dark text-gray-600 dark:text-gray-300 text-sm font-medium shadow-sm border border-gray-100 dark:border-gray-700 whitespace-nowrap hover:bg-gray-50 dark:hover:bg-gray-800 transition">
+                Избранное
+            </button>
+<button class="flex-shrink-0 px-5 py-2 rounded-full bg-white dark:bg-card-dark text-gray-600 dark:text-gray-300 text-sm font-medium shadow-sm border border-gray-100 dark:border-gray-700 whitespace-nowrap hover:bg-gray-50 dark:hover:bg-gray-800 transition">
+                Недавние
+            </button>
+<button class="flex-shrink-0 px-5 py-2 rounded-full bg-white dark:bg-card-dark text-gray-600 dark:text-gray-300 text-sm font-medium shadow-sm border border-gray-100 dark:border-gray-700 whitespace-nowrap hover:bg-gray-50 dark:hover:bg-gray-800 transition">
+                Архив
+            </button>
+</section>
+<section class="grid grid-cols-2 gap-4">
+<div class="bg-white dark:bg-card-dark p-4 rounded-2xl shadow-soft flex flex-col justify-between h-28 border border-gray-50 dark:border-gray-700/50">
+<div class="flex justify-between items-start">
+<div class="p-2 bg-accent-blue dark:bg-accent-blue-dark rounded-lg text-blue-600 dark:text-blue-200">
+<span class="material-icons-round text-base">folder_open</span>
+</div>
+<span class="text-xs font-semibold text-gray-400">Всего</span>
+</div>
+<div>
+<span class="block text-2xl font-bold text-gray-800 dark:text-white">12</span>
+<span class="text-xs text-gray-500 dark:text-gray-400">Проектов</span>
+</div>
+</div>
+<div class="bg-white dark:bg-card-dark p-4 rounded-2xl shadow-soft flex flex-col justify-between h-28 border border-gray-50 dark:border-gray-700/50">
+<div class="flex justify-between items-start">
+<div class="p-2 bg-accent-pink dark:bg-accent-pink-dark rounded-lg text-pink-600 dark:text-pink-200">
+<span class="material-icons-round text-base">check_circle_outline</span>
+</div>
+<span class="text-xs font-semibold text-gray-400">Сегодня</span>
+</div>
+<div>
+<span class="block text-2xl font-bold text-gray-800 dark:text-white">5</span>
+<span class="text-xs text-gray-500 dark:text-gray-400">Задач выполнено</span>
+</div>
+</div>
+</section>
+<section class="grid grid-cols-1 gap-6">
+<div class="group relative bg-accent-pink dark:bg-accent-pink-dark/20 p-1 rounded-3xl shadow-sm hover:shadow-md transition-shadow duration-300">
+<div class="bg-white dark:bg-card-dark rounded-[1.3rem] p-5 h-full flex flex-col relative z-10">
+<div class="flex justify-between items-start mb-3">
+<div class="flex gap-2">
+<span class="px-2 py-1 rounded-md bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 text-[10px] font-semibold uppercase tracking-wider">Учеба 📚</span>
+<span class="px-2 py-1 rounded-md bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 text-[10px] font-semibold uppercase tracking-wider">Универ 🎓</span>
+</div>
+<button class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+<span class="material-icons-round">more_horiz</span>
+</button>
+</div>
+<h3 class="text-xl font-bold text-gray-900 dark:text-white mb-1">Психология 🧠</h3>
+<p class="text-xs text-gray-500 dark:text-gray-400 mb-4 font-medium">Неделя 1, лекция</p>
+<div class="flex-grow">
+<h4 class="text-sm font-semibold text-gray-800 dark:text-gray-200 mb-1">Что такое Психология?</h4>
+<p class="text-sm text-gray-600 dark:text-gray-400 leading-relaxed line-clamp-3">
+                            Психология — это научное изучение разума и поведения. Это многогранная дисциплина, включающая в себя...
+                        </p>
+</div>
+<div class="mt-4 pt-4 border-t border-gray-100 dark:border-gray-700 flex justify-between items-center">
+<span class="text-xs text-gray-400">10 мин назад</span>
+<div class="flex -space-x-2">
+</div>
+</div>
+</div>
+<div class="absolute inset-0 bg-accent-pink dark:bg-accent-pink-dark/30 rounded-3xl transform translate-y-2 opacity-0 group-hover:opacity-100 transition-opacity -z-0"></div>
+</div>
+<div class="group relative bg-accent-blue dark:bg-accent-blue-dark/20 p-1 rounded-3xl shadow-sm hover:shadow-md transition-shadow duration-300">
+<div class="bg-white dark:bg-card-dark rounded-[1.3rem] p-5 h-full flex flex-col relative z-10">
+<div class="flex justify-between items-start mb-3">
+<div class="flex gap-2">
+<span class="px-2 py-1 rounded-md bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 text-[10px] font-semibold uppercase tracking-wider">Еда 🍱</span>
+</div>
+<button class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+<span class="material-icons-round">more_horiz</span>
+</button>
+</div>
+<h3 class="text-xl font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
+                        Список покупок <span class="text-lg">🛒</span>
+</h3>
+<ul class="space-y-2 mb-4">
+<li class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
+<span class="w-4 h-4 rounded border border-gray-300 dark:border-gray-600 flex items-center justify-center"></span>
+                            Молоко
+                        </li>
+<li class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
+<span class="w-4 h-4 rounded border border-gray-300 dark:border-gray-600 flex items-center justify-center">
+<span class="material-icons-round text-xs opacity-0">check</span>
+</span>
+                            Куриная грудка
+                        </li>
+<li class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
+<span class="w-4 h-4 rounded bg-blue-500 border-blue-500 flex items-center justify-center text-white">
+<span class="material-icons-round text-[10px] font-bold">check</span>
+</span>
+<span class="line-through text-gray-400">Яблочный сок</span>
+</li>
+<li class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
+<span class="w-4 h-4 rounded border border-gray-300 dark:border-gray-600 flex items-center justify-center"></span>
+                            Черри томаты
+                        </li>
+</ul>
+<div class="mt-auto pt-4 border-t border-gray-100 dark:border-gray-700 flex justify-between items-center">
+<span class="text-xs text-gray-400">2 ч назад</span>
+</div>
+</div>
+</div>
+<div class="group relative bg-accent-green dark:bg-accent-green-dark/20 p-1 rounded-3xl shadow-sm hover:shadow-md transition-shadow duration-300">
+<div class="bg-white dark:bg-card-dark rounded-[1.3rem] p-5 h-full flex flex-col relative z-10">
+<div class="flex justify-between items-start mb-3">
+<div class="flex gap-2">
+<span class="px-2 py-1 rounded-md bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 text-[10px] font-semibold uppercase tracking-wider">Дневник 📔</span>
+<span class="px-2 py-1 rounded-md bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 text-[10px] font-semibold uppercase tracking-wider">Мысли 💭</span>
+</div>
+<button class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+<span class="material-icons-round">more_horiz</span>
+</button>
+</div>
+<h3 class="text-xl font-bold text-gray-900 dark:text-white mb-2">Осень близко... 🍂</h3>
+<div class="flex-grow">
+<h4 class="text-sm font-semibold text-gray-800 dark:text-gray-200 mb-1">Я так устал снова 🤣</h4>
+<p class="text-sm text-gray-600 dark:text-gray-400 leading-relaxed line-clamp-3">
+                            Сегодня чувствую тяжесть. Тело двигается медленно, мысли еще медленнее. Хочется просто свернуться калачиком...
+                        </p>
+</div>
+<div class="mt-4 pt-4 border-t border-gray-100 dark:border-gray-700 flex justify-between items-center">
+<span class="text-xs text-gray-400">Вчера</span>
+</div>
+</div>
+</div>
+<div class="group relative bg-accent-gray dark:bg-accent-gray-dark p-1 rounded-3xl shadow-sm hover:shadow-md transition-shadow duration-300">
+<div class="bg-white dark:bg-card-dark rounded-[1.3rem] p-5 h-full flex flex-col relative z-10">
+<div class="flex justify-between items-start mb-3">
+<div class="flex gap-2">
+<span class="px-2 py-1 rounded-md bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300 text-[10px] font-semibold uppercase tracking-wider">Еда 🥘</span>
+</div>
+<button class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+<span class="material-icons-round">more_horiz</span>
+</button>
+</div>
+<h3 class="text-xl font-bold text-gray-900 dark:text-white mb-2">Тайская курица 🍛</h3>
+<div class="flex-grow">
+<h4 class="text-sm font-semibold text-gray-800 dark:text-gray-200 mb-1">Рецепт</h4>
+<ul class="list-disc list-inside text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
+<li>500г куриного фарша</li>
+<li>Соус: 2 ст.л. устричного соуса</li>
+<li>Базилик, чили перец</li>
+</ul>
+</div>
+<div class="mt-4 pt-4 border-t border-gray-100 dark:border-gray-700 flex justify-between items-center">
+<span class="text-xs text-gray-400">3 дня назад</span>
+</div>
+</div>
+</div>
+</section>
+</main>
+<nav class="fixed bottom-0 left-0 right-0 bg-white/90 dark:bg-background-dark/95 backdrop-blur-xl border-t border-gray-200 dark:border-gray-800 pb-8 pt-2 px-6 flex justify-between items-center z-50">
+<a class="flex flex-col items-center gap-1 text-primary dark:text-white" href="#">
+<span class="material-icons-round text-2xl">home_filled</span>
+<span class="text-[10px] font-medium">Главная</span>
+</a>
+<a class="flex flex-col items-center gap-1 text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 transition" href="#">
+<span class="material-icons-round text-2xl">folder</span>
+<span class="text-[10px] font-medium">Проекты</span>
+</a>
+<div class="relative -top-6">
+<button class="w-14 h-14 bg-primary text-white rounded-full shadow-lg shadow-primary/30 flex items-center justify-center transform transition active:scale-95 hover:bg-gray-800 dark:hover:bg-gray-700">
+<span class="material-icons-round text-3xl">add</span>
+</button>
+</div>
+<a class="flex flex-col items-center gap-1 text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 transition" href="#">
+<span class="material-icons-round text-2xl">calendar_today</span>
+<span class="text-[10px] font-medium">Календарь</span>
+</a>
+<a class="flex flex-col items-center gap-1 text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 transition" href="#">
+<span class="material-icons-round text-2xl">person</span>
+<span class="text-[10px] font-medium">Профиль</span>
+</a>
+</nav>
+
+</body></html>
