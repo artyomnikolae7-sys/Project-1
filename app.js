@@ -121,7 +121,7 @@ class StitchAPI {
 
 class HiggsFieldAPI {
     constructor() {
-        this.baseUrl = 'https://cloud.higgsfield.ai/api/v1';
+        this.baseUrl = 'https://platform.higgsfield.ai';
         this.keyId = '';
         this.keySecret = '';
     }
@@ -131,53 +131,59 @@ class HiggsFieldAPI {
         this.keySecret = keySecret;
     }
 
-    getAuthToken() {
-        return btoa(`${this.keyId}:${this.keySecret}`);
+    getAuthHeader() {
+        return `Key ${this.keyId}:${this.keySecret}`;
     }
 
-    async generate(params) {
+    async request(endpoint, body) {
         if (!this.keyId || !this.keySecret) {
             throw new Error('Higgsfield API ключи не установлены');
         }
 
-        const response = await fetch(`${this.baseUrl}/generations`, {
+        const response = await fetch(`${this.baseUrl}${endpoint}`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Basic ${this.getAuthToken()}`
+                'Authorization': this.getAuthHeader()
             },
-            body: JSON.stringify(params)
+            body: JSON.stringify(body)
         });
 
         if (!response.ok) {
             const errorText = await response.text();
-            throw new Error(`HTTP ${response.status}: ${errorText}`);
+            throw new Error(`HTTP ${response.status}: ${errorText || 'Ошибка запроса'}`);
         }
 
         return await response.json();
     }
 
-    async textToImage(prompt, model = 'flux') {
-        return this.generate({
-            task: 'text-to-image',
-            model: model,
-            prompt: prompt
+    async textToImage(prompt, model = 'flux-pro/kontext/max') {
+        return this.request(`/${model}/text-to-image`, {
+            input: {
+                prompt: prompt,
+                aspect_ratio: '1:1',
+                safety_tolerance: 2
+            }
         });
     }
 
-    async imageToVideo(imageUrl, prompt = '', model = 'higgsfield-dop') {
-        return this.generate({
-            task: 'image-to-video',
-            model: model,
-            prompt: prompt,
-            image_url: imageUrl
+    async imageToVideo(imageUrl, prompt = '', model = 'dop-turbo') {
+        return this.request('/v1/image2video/dop', {
+            input: {
+                model: model,
+                prompt: prompt,
+                input_images: [{
+                    type: 'image_url',
+                    image_url: imageUrl
+                }]
+            }
         });
     }
 
-    async checkStatus(generationId) {
-        const response = await fetch(`${this.baseUrl}/generations/${generationId}`, {
+    async checkStatus(requestId) {
+        const response = await fetch(`${this.baseUrl}/requests/${requestId}/status`, {
             headers: {
-                'Authorization': `Basic ${this.getAuthToken()}`
+                'Authorization': this.getAuthHeader()
             }
         });
 
@@ -889,21 +895,24 @@ class App {
         }
 
         try {
-            // Try a lightweight request to validate credentials
-            const response = await fetch(`${this.hfApi.baseUrl}/generations?limit=1`, {
+            // Validate credentials with a simple request
+            const response = await fetch(`${this.hfApi.baseUrl}/flux-pro/kontext/max/text-to-image`, {
+                method: 'POST',
                 headers: {
-                    'Authorization': `Basic ${this.hfApi.getAuthToken()}`
-                }
+                    'Content-Type': 'application/json',
+                    'Authorization': this.hfApi.getAuthHeader()
+                },
+                body: JSON.stringify({ input: { prompt: 'test', aspect_ratio: '1:1' } })
             });
 
-            if (response.ok) {
-                infoEl.className = 'connection-info visible success';
-                infoEl.textContent = `✅ Higgsfield API подключён!\n\nKey ID: ${this.hfApi.keyId.substring(0, 8)}...\nСтатус: Активен`;
-                this.showToast('Higgsfield API работает!', 'success');
-            } else {
-                const errText = await response.text();
+            // 400 = auth OK but bad request, 200 = OK, 401/403 = bad credentials
+            if (response.status === 401 || response.status === 403) {
                 infoEl.className = 'connection-info visible error';
-                infoEl.textContent = `❌ Higgsfield: HTTP ${response.status}\n${errText}`;
+                infoEl.textContent = '❌ Неверные API ключи Higgsfield.\nПроверьте Key ID и Key Secret.';
+            } else {
+                infoEl.className = 'connection-info visible success';
+                infoEl.textContent = `✅ Higgsfield API подключён!\n\nKey ID: ${this.hfApi.keyId.substring(0, 8)}...\nПлатформа: platform.higgsfield.ai\nСтатус: Активен (HTTP ${response.status})`;
+                this.showToast('Higgsfield API работает!', 'success');
             }
         } catch (err) {
             infoEl.className = 'connection-info visible error';
@@ -957,9 +966,9 @@ class App {
                 result = await this.hfApi.imageToVideo(imageUrl, prompt, model);
             }
 
-            // Poll for completion if we get a generation ID
-            if (result.id && result.status !== 'completed') {
-                result = await this.pollHfGeneration(result.id);
+            // Poll for completion if we get a request_id
+            if (result.request_id && result.status !== 'completed') {
+                result = await this.pollHfGeneration(result.request_id);
             }
 
             this.handleHfResult(result, mode);
@@ -980,17 +989,18 @@ class App {
         }
     }
 
-    async pollHfGeneration(generationId, maxAttempts = 60) {
+    async pollHfGeneration(requestId, maxAttempts = 60) {
         for (let i = 0; i < maxAttempts; i++) {
             await this.sleep(3000);
             try {
-                const status = await this.hfApi.checkStatus(generationId);
-                if (status.status === 'completed' || status.output) {
+                const status = await this.hfApi.checkStatus(requestId);
+                if (status.status === 'completed') {
                     return status;
                 }
-                if (status.status === 'failed') {
-                    throw new Error('Генерация не удалась');
+                if (status.status === 'failed' || status.status === 'nsfw') {
+                    throw new Error(`Генерация не удалась: ${status.status}`);
                 }
+                // queued, in_progress — continue polling
             } catch (err) {
                 if (i === maxAttempts - 1) throw err;
             }
@@ -1007,9 +1017,18 @@ class App {
 
         resultEl.classList.remove('hidden');
 
-        // Extract media URL from result
+        // Extract media URL from Higgsfield response format:
+        // Images: { images: [{ url: "..." }] }
+        // Video: { video: { url: "..." } }
         let mediaUrl = '';
-        if (result.output) {
+        let isVideo = false;
+
+        if (result.images && result.images.length > 0) {
+            mediaUrl = result.images[0].url || '';
+        } else if (result.video && result.video.url) {
+            mediaUrl = result.video.url;
+            isVideo = true;
+        } else if (result.output) {
             if (Array.isArray(result.output)) {
                 mediaUrl = result.output[0]?.url || result.output[0] || '';
             } else if (typeof result.output === 'string') {
@@ -1019,22 +1038,18 @@ class App {
             }
         } else if (result.url) {
             mediaUrl = result.url;
-        } else if (result.image_url) {
-            mediaUrl = result.image_url;
-        } else if (result.video_url) {
-            mediaUrl = result.video_url;
         }
 
         this._lastHfMediaUrl = mediaUrl;
 
-        if (mode === 'text-to-image' || mode === 'image') {
-            wrapper.innerHTML = mediaUrl
-                ? `<img src="${mediaUrl}" alt="Generated image" loading="lazy">`
-                : `<p style="color: var(--text-secondary); padding: 24px;">Результат:\n<pre>${JSON.stringify(result, null, 2)}</pre></p>`;
-        } else {
+        if (isVideo || mode === 'image-to-video') {
             wrapper.innerHTML = mediaUrl
                 ? `<video src="${mediaUrl}" controls autoplay loop></video>`
-                : `<p style="color: var(--text-secondary); padding: 24px;">Результат:\n<pre>${JSON.stringify(result, null, 2)}</pre></p>`;
+                : `<pre style="color: var(--text-secondary); padding: 24px; white-space: pre-wrap;">${JSON.stringify(result, null, 2)}</pre>`;
+        } else {
+            wrapper.innerHTML = mediaUrl
+                ? `<img src="${mediaUrl}" alt="Generated image" loading="lazy">`
+                : `<pre style="color: var(--text-secondary); padding: 24px; white-space: pre-wrap;">${JSON.stringify(result, null, 2)}</pre>`;
         }
     }
 }
